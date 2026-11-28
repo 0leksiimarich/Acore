@@ -58,6 +58,25 @@
     </section>
 
     <section class="card">
+        <h2>Вигляд сайту</h2>
+        <p>Стиль елементів: форми, кнопки, тіні і шрифти.</p>
+        <div class="row" style="flex-direction:column; align-items:stretch;">
+            <label style="display:flex; justify-content:space-between; align-items:center; padding:10px 0; border-top:1px solid var(--line);">
+                <span><b>Material You</b><br><span class="sub">Закруглені форми, пігулкові кнопки, тональні кольори</span></span>
+                <input type="radio" name="style" value="material-you">
+            </label>
+            <label style="display:flex; justify-content:space-between; align-items:center; padding:10px 0; border-top:1px solid var(--line);">
+                <span><b>Material Design</b><br><span class="sub">Чіткі прямокутні елементи, тіні, великі літери в кнопках</span></span>
+                <input type="radio" name="style" value="material">
+            </label>
+            <label style="display:flex; justify-content:space-between; align-items:center; padding:10px 0; border-top:1px solid var(--line);">
+                <span><b>Classic</b><br><span class="sub">Як сайти 2000-х: синьо-сірі шапки, рамки, без закруглень</span></span>
+                <input type="radio" name="style" value="classic">
+            </label>
+        </div>
+    </section>
+
+    <section class="card">
         <h2>Акорик (ШІ)</h2>
         <p>Як відповідає ШІ на сторінці ШІ.</p>
         <div class="row">
@@ -151,6 +170,15 @@
         localStorage.setItem(THEME_KEY, e.target.value);
         location.reload();
     }));
+    // Вигляд (стиль)
+    const curStyle = localStorage.getItem('acore-style') || 'material-you';
+    document.querySelectorAll('input[name=style]').forEach(r => {
+        r.checked = r.value === curStyle;
+        r.addEventListener('change', e => {
+            localStorage.setItem('acore-style', e.target.value);
+            location.reload();
+        });
+    });
     $('clearChats').addEventListener('click', () => {
         if (!confirm('Очистити всю історію чатів Акорика в цьому браузері?')) return;
         localStorage.removeItem('acore-ai-chats');
