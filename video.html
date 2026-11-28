@@ -179,9 +179,21 @@
     .yt-speed option { color: #000; }
     .yt-vol { width: 80px; accent-color: #fff; }
     @media (max-width: 480px) { .yt-vol { display: none; } .yt-time { font-size: 12px; } }
-    </style>
-    <link rel="stylesheet" href="css/theme.css">
-    <script src="js/theme.js"></script>
+    
+    /* ----- Соцфункції ----- */
+    .social { margin-top: 14px; }
+    .s-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+    .s-views { font-size: 13px; color: var(--muted); margin-right: auto; }
+    .c-section { border-top: 1px solid var(--line); padding-top: 12px; }
+    .c-head { font-weight: 700; margin-bottom: 10px; }
+    .c-form { display: flex; gap: 8px; align-items: flex-end; margin-bottom: 14px; }
+    .c-form textarea { flex: 1; min-height: 54px; padding: 8px; border: 1px solid var(--line); border-radius: 6px; font: inherit; font-size: 14px; resize: vertical; }
+    .c-row { padding: 10px 12px; margin-bottom: 8px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+    .c-text { margin-top: 4px; font-size: 14px; white-space: pre-wrap; word-break: break-word; }
+        .c-row { padding: 10px 12px !important; margin-bottom: 8px; border: 1px solid var(--line) !important; border-radius: 12px !important; background: var(--surface); }
+</style>
+    <link rel="stylesheet" href="css/theme.css?v=4">
+    <script src="js/theme.js?v=4"></script>
 </head>
 <body>
 <header>
@@ -396,7 +408,7 @@
             return ids.map(id => videos.find(v => v.id === id)).filter(v => v && v.status === 'approved');
         }
         if (tab === 'subs') {
-            const subs = getList('avideo_subs');
+            const subs = [...subsSet];
             return videos.filter(v => v.status === 'approved' && subs.includes(v.profile_id));
         }
         if (tab === 'channel') return videos.filter(v => v.status === 'approved' && v.profile_id === chOpen);
@@ -417,18 +429,13 @@
                     : (() => { const d = document.createElement('div'); d.className = 'avat'; d.textContent = p.name.charAt(0).toUpperCase(); return d; })());
                 const info = document.createElement('div');
                 const nm = document.createElement('div'); nm.className = 'nm'; nm.textContent = p.name;
-                const sb2 = document.createElement('div'); sb2.className = 'sub'; sb2.textContent = p.bio || '';
+                const sb2 = document.createElement('div'); sb2.className = 'sub'; sb2.textContent = (subCount[p.id] || 0) + ' підписників' + (p.bio ? ' · ' + p.bio : '');
                 info.append(nm, sb2);
                 head.appendChild(info);
-                const subs = getList('avideo_subs');
                 const btn = document.createElement('button');
-                btn.className = 'btn subbtn' + (subs.includes(p.id) ? ' on' : '');
-                btn.textContent = subs.includes(p.id) ? 'Відписатися' : 'Підписатися';
-                btn.addEventListener('click', () => {
-                    const cur = getList('avideo_subs');
-                    setList('avideo_subs', cur.includes(p.id) ? cur.filter(x => x !== p.id) : cur.concat([p.id]));
-                    renderGrid();
-                });
+                btn.className = 'btn subbtn' + (subsSet.has(p.id) ? ' on' : '');
+                btn.textContent = subsSet.has(p.id) ? 'Відписатися' : 'Підписатися';
+                btn.addEventListener('click', async () => { await toggleSub(p.id); renderGrid(); });
                 head.appendChild(btn);
                 main.appendChild(head);
             }
@@ -520,6 +527,22 @@
         cc: '<svg viewBox="0 0 24 24" width="24" height="22"><rect x="2.5" y="5" width="19" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M8.5 10.2a2 2 0 1 0 0 3.6M15.5 10.2a2 2 0 1 0 0 3.6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>'
     };
 
+    // Підказка внизу екрана (на цій сторінці немає core.js, тому своя)
+    function toast(msg) {
+        let box = document.getElementById('toasts');
+        if (!box) {
+            box = document.createElement('div');
+            box.id = 'toasts';
+            box.style.cssText = 'position:fixed;left:50%;bottom:70px;transform:translateX(-50%);z-index:3000;display:flex;flex-direction:column;gap:8px;align-items:center;pointer-events:none;max-width:92vw;';
+            document.body.appendChild(box);
+        }
+        const t = document.createElement('div');
+        t.textContent = msg;
+        t.style.cssText = 'background:#111;color:#fff;padding:10px 16px;border-radius:8px;font-size:14px;box-shadow:0 4px 14px rgba(0,0,0,.35);border:1px solid #39ff88;';
+        box.appendChild(t);
+        setTimeout(() => t.remove(), 2600);
+    }
+
     function fmtT(t) {
         if (!isFinite(t) || t < 0) t = 0;
         const h = Math.floor(t / 3600), m = Math.floor((t % 3600) / 60), sec = Math.floor(t % 60);
@@ -561,7 +584,7 @@
         const setPlayIcon = () => { playBtn.innerHTML = video.paused ? P_ICON.play : P_ICON.pause; };
         const hasSubs = () => video.textTracks && video.textTracks.length > 0;
         const toggleCC = () => {
-            if (!hasSubs()) { if (typeof A !== 'undefined' && A.toast) A.toast('У цього відео ще немає субтитрів'); return; }
+            if (!hasSubs()) { toast('У цього відео ще немає субтитрів'); return; }
             const t = video.textTracks[0];
             t.mode = t.mode === 'showing' ? 'disabled' : 'showing';
             ccBtn.classList.toggle('on', t.mode === 'showing');
@@ -610,6 +633,156 @@
         return { box, video };
     }
 
+
+    /* ---------- Підписки, коментарі, лайки ---------- */
+    let subsSet = new Set();
+    let subCount = {};
+    async function loadSubs() {
+        if (user) {
+            const { data: mine } = await sb.from('video_subs').select('profile_id').eq('user_id', user.id);
+            subsSet = new Set((mine || []).map(r => r.profile_id));
+        } else subsSet = new Set();
+        const { data: all } = await sb.from('video_subs').select('profile_id');
+        subCount = {};
+        (all || []).forEach(r => { subCount[r.profile_id] = (subCount[r.profile_id] || 0) + 1; });
+    }
+    async function toggleSub(pid) {
+        if (!user) { alert('Увійдіть, щоб підписатися'); return; }
+        if (subsSet.has(pid)) await sb.from('video_subs').delete().eq('user_id', user.id).eq('profile_id', pid);
+        else await sb.from('video_subs').insert({ user_id: user.id, profile_id: pid });
+        await loadSubs();
+    }
+
+    function buildSocial(v) {
+        const wrap = document.createElement('div');
+        wrap.className = 'social';
+
+        const bar = document.createElement('div');
+        bar.className = 's-bar';
+        const views = document.createElement('span');
+        views.className = 's-views';
+        views.textContent = (v.views || 0) + ' переглядів';
+        const likeBtn = document.createElement('button');
+        likeBtn.type = 'button';
+        likeBtn.className = 'btn ghost small';
+        likeBtn.innerHTML = '<svg viewBox=\'0 0 24 24\' width=\'16\' height=\'16\' fill=\'none\' stroke=\'currentColor\' stroke-width=\'1.8\' stroke-linecap=\'round\' stroke-linejoin=\'round\' style=\'vertical-align:-3px\'><path d=\'M7 11v9H4v-9z\'/><path d=\'M7 11l4-7c1.5 0 2.5 1 2.5 2.5L13 10h5.5a2 2 0 0 1 2 2.3l-1.2 6.4A2 2 0 0 1 17.3 20H7\'/></svg> …';
+        const shareBtn = document.createElement('button');
+        shareBtn.type = 'button';
+        shareBtn.className = 'btn ghost small';
+        shareBtn.textContent = '🔗 Поділитися';
+        shareBtn.addEventListener('click', () => {
+            const link = location.origin + location.pathname + '?v=' + v.id;
+            if (navigator.clipboard) navigator.clipboard.writeText(link).then(() => toast('Посилання скопійовано'), () => alert(link));
+            else alert(link);
+        });
+        bar.append(views, likeBtn, shareBtn);
+        wrap.appendChild(bar);
+
+        let liked = false;
+        async function refreshLikes() {
+            const { data } = await sb.from('video_likes').select('user_id').eq('video_id', v.id);
+            const rows = data || [];
+            liked = !!(user && rows.some(r => r.user_id === user.id));
+            likeBtn.innerHTML = '<svg viewBox=\'0 0 24 24\' width=\'16\' height=\'16\' fill=\'none\' stroke=\'currentColor\' stroke-width=\'1.8\' stroke-linecap=\'round\' stroke-linejoin=\'round\' style=\'vertical-align:-3px\'><path d=\'M7 11v9H4v-9z\'/><path d=\'M7 11l4-7c1.5 0 2.5 1 2.5 2.5L13 10h5.5a2 2 0 0 1 2 2.3l-1.2 6.4A2 2 0 0 1 17.3 20H7\'/></svg> ' + rows.length + (liked ? ' · Вподобано' : '');
+        }
+        likeBtn.addEventListener('click', async () => {
+            if (!user) { alert('Увійдіть, щоб вподобати'); return; }
+            if (liked) await sb.from('video_likes').delete().eq('video_id', v.id).eq('user_id', user.id);
+            else await sb.from('video_likes').insert({ video_id: v.id, user_id: user.id });
+            refreshLikes();
+        });
+
+        const cs = document.createElement('div');
+        cs.className = 'c-section';
+        const head = document.createElement('div');
+        head.className = 'c-head';
+        head.textContent = 'Коментарі';
+        const form = document.createElement('div');
+        form.className = 'c-form';
+        const ta = document.createElement('textarea');
+        ta.maxLength = 500;
+        ta.placeholder = user ? 'Напишіть коментар…' : 'Увійдіть, щоб коментувати';
+        ta.disabled = !user;
+        const send = document.createElement('button');
+        send.type = 'button';
+        send.className = 'btn small';
+        send.textContent = 'Надіслати';
+        send.disabled = !user;
+        form.append(ta, send);
+        const list = document.createElement('div');
+        list.className = 'c-list';
+        cs.append(head, form, list);
+        wrap.appendChild(cs);
+
+        async function loadComments() {
+            const { data, error } = await sb.from('video_comments').select('*').eq('video_id', v.id)
+                .order('created_at', { ascending: false }).limit(200);
+            list.textContent = '';
+            if (error) { list.textContent = 'Помилка: ' + error.message; return; }
+            head.textContent = 'Коментарі · ' + (data || []).length;
+            if (!data || !data.length) { list.innerHTML = '<div class="empty">Ще немає коментарів.</div>'; return; }
+            data.forEach(c => {
+                const row = document.createElement('div');
+                row.className = 'c-row';
+                const who = document.createElement('b');
+                who.textContent = c.author;
+                const when = document.createElement('span');
+                when.className = 'vmeta';
+                when.textContent = ' · ' + new Date(c.created_at).toLocaleDateString('uk-UA');
+                const txt = document.createElement('div');
+                txt.className = 'c-text';
+                txt.textContent = c.body;
+                row.append(who, when, txt);
+                if (user && (c.user_id === user.id || isAdmin)) {
+                    const del = document.createElement('button');
+                    del.type = 'button';
+                    del.className = 'btn ghost small';
+                    del.textContent = 'Видалити';
+                    del.addEventListener('click', async () => {
+                        if (!confirm('Видалити коментар?')) return;
+                        await sb.from('video_comments').delete().eq('id', c.id);
+                        loadComments();
+                    });
+                    row.appendChild(del);
+                }
+                list.appendChild(row);
+            });
+        }
+
+        send.addEventListener('click', async () => {
+            const body = ta.value.trim();
+            if (!body) return;
+            send.disabled = true;
+            const author = (user.email || 'user').split('@')[0];
+            const { error } = await sb.from('video_comments').insert({ video_id: v.id, user_id: user.id, author, body });
+            send.disabled = false;
+            if (error) { alert('Помилка: ' + error.message); return; }
+            ta.value = '';
+            loadComments();
+        });
+
+        refreshLikes();
+        loadComments();
+        return wrap;
+    }
+
+    // Рекомендації: спершу той самий автор, далі схожі за словами в назві, далі нові
+    function related(v) {
+        const words = t => new Set(String(t || '').toLowerCase().split(/\W+/).filter(w => w.length > 2));
+        const base = words(v.title);
+        return videos
+            .filter(x => x.id !== v.id && x.status === 'approved' && !isBlocked(x.profile_id))
+            .map(x => {
+                let score = 0;
+                if (x.profile_id === v.profile_id) score += 3;
+                const w = words(x.title);
+                base.forEach(b => { if (w.has(b)) score += 2; });
+                return { x, score };
+            })
+            .sort((a, b) => (b.score - a.score) || (new Date(b.x.created_at) - new Date(a.x.created_at)))
+            .map(o => o.x);
+    }
+
     function openVideo(id) {
         const v = videos.find(x => x.id === id);
         if (!v) return;
@@ -646,6 +819,15 @@
         const chName = document.createElement('span');
         chName.textContent = p ? p.name : 'Автор';
         ch.append(av, chName);
+        if (v.profile_id) {
+            const subB = document.createElement('button');
+            subB.type = 'button';
+            subB.className = 'btn small subbtn' + (subsSet.has(v.profile_id) ? ' on' : '');
+            subB.textContent = subsSet.has(v.profile_id) ? 'Відписатися' : 'Підписатися';
+            subB.style.marginLeft = 'auto';
+            subB.addEventListener('click', async () => { await toggleSub(v.profile_id); openVideo(id); });
+            ch.appendChild(subB);
+        }
 
         left.append(back, box, ttl, meta, ch);
         if (v.description) {
@@ -663,9 +845,11 @@
             left.appendChild(acts);
         }
 
+        left.appendChild(buildSocial(v));
+        Promise.resolve(sb.rpc('increment_views', { vid: v.id })).catch(() => {});
         const side = document.createElement('div');
         side.className = 'side';
-        visible().filter(x => x.id !== v.id).slice(0, 15).forEach(x => {
+        related(v).slice(0, 15).forEach(x => {
             const r = document.createElement('div');
             r.className = 'srow';
             const th = thumbEl(x, 'thumb');
@@ -967,6 +1151,7 @@
         await loadProfiles();
         await loadVideos();
         await loadTracksForLink();
+        await loadSubs();
         $('vprof').addEventListener('change', fillTrackSelect);
         const want = new URLSearchParams(location.search).get('v');
         if (want && videos.find(v => v.id === want)) openVideo(want);
