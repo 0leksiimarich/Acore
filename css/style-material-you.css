@@ -1,0 +1,50 @@
+/* СТИЛЬ MATERIAL YOU: закруглені форми, тональні поверхні, пігулкові кнопки.
+ * Діє, коли <html data-style="material-you">. Колір акценту береться з теми. */
+html[data-style="material-you"] body { font-family: Roboto, system-ui, sans-serif; }
+
+html[data-style="material-you"] .card,
+html[data-style="material-you"] .panel,
+html[data-style="material-you"] .box,
+html[data-style="material-you"] .modal,
+html[data-style="material-you"] .pbox,
+html[data-style="material-you"] .section,
+html[data-style="material-you"] .feed-card { border-radius: 16px !important; }
+
+html[data-style="material-you"] button,
+html[data-style="material-you"] .btn,
+html[data-style="material-you"] .tab,
+html[data-style="material-you"] .tab-btn,
+html[data-style="material-you"] .plug,
+html[data-style="material-you"] .chip { border-radius: 999px !important; }
+
+html[data-style="material-you"] input,
+html[data-style="material-you"] textarea,
+html[data-style="material-you"] select { border-radius: 12px !important; }
+
+/* Активна вкладка: суцільний акцентний фон і контрастний текст (без порожніх білих плиток) */
+html[data-style="material-you"] .tab-btn.active,
+html[data-style="material-you"] .tab.on,
+html[data-style="material-you"] .plug.on {
+    background: #39ff88 !important;
+    color: #000000 !important;
+    border-color: #39ff88 !important;
+    box-shadow: 0 1px 4px rgba(0,0,0,.25) !important;
+}
+html[data-theme="light"][data-style="material-you"] .tab-btn.active,
+html[data-theme="light"][data-style="material-you"] .tab.on,
+html[data-theme="light"][data-style="material-you"] .plug.on {
+    background: #1a4a84 !important;
+    color: #ffffff !important;
+    border-color: #1a4a84 !important;
+}
+
+/* Новини й заголовки стрічок у світлій темі — чорні, без синього градієнту */
+html[data-theme="light"][data-style="material-you"] .news-title,
+html[data-theme="light"][data-style="material-you"] .news-item a,
+html[data-theme="light"][data-style="material-you"] .news-item h3,
+html[data-theme="light"][data-style="material-you"] .news-item h3 a,
+html[data-theme="light"][data-style="material-you"] .track-title,
+html[data-theme="light"][data-style="material-you"] .video-title {
+    color: #111111 !important;
+    background: none !important;
+}

@@ -1,0 +1,59 @@
+/* СТИЛЬ CLASSIC: як сайти 2000-х. Шрифти з засічками, рамки «фаска», синьо-сірі шапки, без тіней і закруглень.
+ * Діє, коли <html data-style="classic">. */
+html[data-style="classic"] body { font-family: Verdana, Tahoma, Arial, sans-serif; font-size: 14px; }
+html[data-style="classic"] * { border-radius: 0 !important; box-shadow: none !important; }
+
+html[data-style="classic"] header,
+html[data-style="classic"] .top-tabs,
+html[data-style="classic"] .topbar,
+html[data-style="classic"] .site-header {
+    background: #000080 !important;
+    color: #ffff00 !important;
+    border-bottom: 3px double #c0c0c0 !important;
+}
+html[data-style="classic"] header a,
+html[data-style="classic"] header .logo { color: #ffff00 !important; }
+
+html[data-style="classic"] .card,
+html[data-style="classic"] .panel,
+html[data-style="classic"] .box,
+html[data-style="classic"] .modal,
+html[data-style="classic"] .pbox,
+html[data-style="classic"] .section,
+html[data-style="classic"] .feed-card {
+    border: 2px outset #c0c0c0 !important;
+    background: #ffffff !important;
+    color: #000000 !important;
+}
+
+html[data-style="classic"] button,
+html[data-style="classic"] .btn,
+html[data-style="classic"] .tab,
+html[data-style="classic"] .tab-btn,
+html[data-style="classic"] .plug,
+html[data-style="classic"] .chip {
+    background: #c0c0c0 !important;
+    color: #000000 !important;
+    border: 2px outset #ffffff !important;
+    font-weight: 700;
+}
+html[data-style="classic"] button:active { border-style: inset !important; }
+
+html[data-style="classic"] .tab-btn.active,
+html[data-style="classic"] .tab.on,
+html[data-style="classic"] .plug.on {
+    background: #000080 !important;
+    color: #ffff00 !important;
+    border: 2px inset #808080 !important;
+}
+
+html[data-style="classic"] input,
+html[data-style="classic"] textarea,
+html[data-style="classic"] select {
+    background: #ffffff !important;
+    color: #000000 !important;
+    border: 2px inset #808080 !important;
+}
+
+html[data-style="classic"] a { color: #0000ee !important; text-decoration: underline; }
+html[data-style="classic"] table, html[data-style="classic"] td, html[data-style="classic"] th { border: 1px solid #808080 !important; }
