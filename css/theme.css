@@ -101,3 +101,20 @@ header a, a.back, .back { background: var(--accent-2) !important; color: var(--a
     background: var(--surface) !important; color: var(--text) !important;
 }
 #slidesPanel, .slides-panel, .thumbs, #thumbs, .sidebar-docs, .doc-list { background: var(--surface) !important; color: var(--text) !important; }
+
+/* Material You (темна): закруглення і м'які поверхні */
+body { font-family: Roboto, system-ui, sans-serif; }
+.card, .panel, .box, .modal, .pbox, .section, .feed-card { border-radius: 16px !important; }
+button, .btn, .tab, .tab-btn, .plug, .chip { border-radius: 999px !important; }
+input, textarea, select { border-radius: 12px !important; }
+
+/* ===== Анімації: плавна поява при відкритті, плавне розгортання стрілок ===== */
+@keyframes acoreFadeIn { from { opacity: 0; transform: translateY(-6px) scale(.98); } to { opacity: 1; transform: none; } }
+#upCard:not([hidden]), .panel:not([hidden]), .card:not([hidden]), .pbox, .oai-panel.open, .modal:not([hidden]) {
+    animation: acoreFadeIn .28s ease both;
+}
+.chev { display: inline-block; transition: transform .25s ease; }
+.chev.open { transform: rotate(180deg); }
+
+/* Рядки треків: при наведенні тло світліше, текст читабельний */
+.track:hover { background: rgba(127, 127, 127, .14) !important; }
