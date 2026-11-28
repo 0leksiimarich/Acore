@@ -1,100 +1,71 @@
 // ACORE SERVICE WORKER
-// Кешування файлів, офлайн режим, синхронізація
+// Кеш для офлайн-режиму. Стратегія:
+//  - HTML, JS, CSS: Network First (спершу мережа, кеш лише як запасний варіант),
+//    щоб після оновлення файлів користувачі одразу бачили нову версію;
+//  - зображення та шрифти: Cache First (вони майже не змінюються).
+// Щоб примусово оновити всім відвідувачам, підніми номер у CACHE_NAME.
 
-const CACHE_NAME = 'Acore';
-const urlsToCache = [
-    '/',
-    '/index.html',
-    '/manifest.webmanifest',
-    '/css/style.css',
-    '/js/config.js',
-    '/js/core.js',
-    '/js/ai.js',
-    '/js/news.js',
-    '/js/tools.js',
-    '/js/mail.js',
-    '/js/chat.js',
-    '/js/games/manager.js',
-    '/js/boot.js'
+const CACHE_NAME = 'acore4';
+const PRECACHE = [
+    '/Acore/',
+    '/Acore/index.html',
+    '/Acore/manifest.webmanifest',
+    '/Acore/js/config.js',
+    '/Acore/js/core.js',
+    '/Acore/js/ai.js',
+    '/Acore/js/news.js',
+    '/Acore/js/tools.js',
+    '/Acore/js/mail.js',
+    '/Acore/js/chat.js',
+    '/Acore/js/games/manager.js',
+    '/Acore/js/boot.js'
 ];
 
-// ============ INSTALL ============
 self.addEventListener('install', event => {
     event.waitUntil(
-        caches.open(CACHE_NAME)
-            .then(cache => {
-                console.log('📦 Service Worker: кешування файлів');
-                return cache.addAll(urlsToCache);
-            })
-            .catch(err => console.log('⚠️ Помилка кешування:', err))
+        caches.open(CACHE_NAME).then(cache =>
+            // Кешуємо по одному: якщо якийсь файл відсутній, інші все одно збережуться
+            Promise.all(PRECACHE.map(url => cache.add(url).catch(() => null)))
+        )
     );
     self.skipWaiting();
 });
 
-// ============ ACTIVATE ============
 self.addEventListener('activate', event => {
     event.waitUntil(
-        caches.keys().then(cacheNames => {
-            return Promise.all(
-                cacheNames.map(cacheName => {
-                    if (cacheName !== CACHE_NAME) {
-                        console.log('🗑️ Видалення старого кеша:', cacheName);
-                        return caches.delete(cacheName);
-                    }
-                })
-            );
-        })
+        caches.keys()
+            .then(names => Promise.all(names.filter(n => n !== CACHE_NAME).map(n => caches.delete(n))))
+            .then(() => self.clients.claim())
     );
-    self.clients.claim();
 });
 
-// ============ FETCH ============
 self.addEventListener('fetch', event => {
     const { request } = event;
-
-    // Ігноруємо non-GET запити
     if (request.method !== 'GET') return;
+    const url = new URL(request.url);
+    // Не кешуємо чужі сервери (ШІ, Supabase, новини, карти): це завжди свіжі дані
+    if (url.origin !== self.location.origin) return;
 
-    // Стратегія: Cache First для статичних активів, Network First для динамічного контенту
-    const isStatic = /\.(js|css|png|jpg|gif|svg|woff|woff2)$/i.test(request.url) ||
-                     request.url.includes('icons/');
-
-    if (isStatic) {
-        // Cache First для статичних файлів
+    const isImage = /\.(png|jpe?g|gif|svg|webp|woff2?)$/i.test(url.pathname);
+    if (isImage) {
         event.respondWith(
-            caches.match(request)
-                .then(response => response || fetch(request))
-                .catch(() => {
-                    // Повертаємо offline page якщо доступна
-                    return caches.match('/index.html');
-                })
+            caches.match(request).then(hit => hit || fetch(request).then(res => {
+                const copy = res.clone();
+                caches.open(CACHE_NAME).then(c => c.put(request, copy));
+                return res;
+            }))
         );
-    } else {
-        // Network First для динамічного контенту (новини, API)
-        event.respondWith(
-            fetch(request)
-                .then(response => {
-                    // Кешуємо успішні responses
-                    if (response.status === 200) {
-                        const responseClone = response.clone();
-                        caches.open(CACHE_NAME).then(cache => {
-                            cache.put(request, responseClone);
-                        });
-                    }
-                    return response;
-                })
-                .catch(() => {
-                    // При помилці мережі, беремо з кеша
-                    return caches.match(request)
-                        .then(response => response || caches.match('/index.html'));
-                })
-        );
+        return;
     }
-});
 
-// ============ MESSAGE HANDLING ============
-self.addEventListener('message', event => {
-    if (event.data && event.data.type === 'SKIP_WAITING') {
-        self.skipWaiting();
-    }
+    // HTML, JS, CSS і все інше: спершу мережа
+    event.respondWith(
+        fetch(request)
+            .then(res => {
+                const copy = res.clone();
+                caches.open(CACHE_NAME).then(c => c.put(request, copy));
+                return res;
+            })
+            .catch(() => caches.match(request).then(hit => hit || caches.match('/Acore/index.html')))
+    );
 });
