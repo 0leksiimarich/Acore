@@ -36,11 +36,14 @@ window.ACORE_CONFIG = {
     MUSIC_PROFILE_QUOTA_MB: 200,   // ліміт пам'яті на один профіль виконавця (MB)
     MUSIC_MAX_MB: 5,
 
+    // Відео: окремий Worker (acore-video), файли лежать у бакеті acore-music, папка v/
+    VIDEO_WORKER_URL: "https://acore-video.oleksijmaric20.workers.dev",
+
+    // Радіо-тест: Worker озвучки (acore-radio)
+    RADIO_WORKER_URL: "https://acore-fm.oleksijmaric20.workers.dev",
+
     // Карти: Worker з місцями з OpenStreetMap і оформленням ШІ (acore-places)
     MAPS_WORKER_URL: "https://acore-places.oleksijmaric20.workers.dev",
-
-    // Відео
-    VIDEO_WORKER_URL: "https://acore-video.oleksijmaric20.workers.dev",
 
     // Доступ за поштою. Повний доступ — лише для пошти цього домену.
     // Інші пошти мають обмеження (квота, розмір файлу, без синхронізації документів).
