@@ -39,6 +39,9 @@ window.ACORE_CONFIG = {
     // Відео: окремий Worker (acore-video), файли лежать у бакеті acore-music, папка v/
     VIDEO_WORKER_URL: "https://acore-video.oleksijmaric20.workers.dev",
 
+    // AdSense: порожньо = реклама вимкнена. Вписує дорослий власник акаунта після схвалення Google.
+    ADSENSE_CLIENT: "",
+
     // Радіо-тест: Worker озвучки (acore-radio)
     RADIO_WORKER_URL: "https://acore-fm.oleksijmaric20.workers.dev",
 
