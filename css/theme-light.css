@@ -61,3 +61,16 @@ input, textarea, select { border-radius: 12px !important; }
 /* Рядки треків у світлій темі: при наведенні текст лишається темним */
 html[data-theme="light"] .track:hover { background: #eef3fb !important; color: #1b2433 !important; }
 html[data-theme="light"] .track:hover * { color: inherit !important; }
+
+/* Плашка плеєра і «зараз грає» у світлій темі — білі, а не чорні */
+html[data-theme="light"] .player {
+    background: #ffffff !important;
+    color: #1b2433 !important;
+    border-top: 1px solid #d9dfea !important;
+    box-shadow: 0 -2px 12px rgba(20, 30, 50, .08);
+}
+html[data-theme="light"] .player * { color: inherit; }
+html[data-theme="light"] .now {
+    background: #ffffff !important;
+    color: #1b2433 !important;
+}
