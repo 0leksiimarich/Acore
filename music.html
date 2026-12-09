@@ -102,7 +102,12 @@
 
     /* Нижній програвач */
     .player { position: fixed; left: 0; right: 0; bottom: 0; background: #000; border-top: 1px solid var(--line); padding: 10px 16px; display: flex; align-items: center; gap: 14px; z-index: 20; }
-    .player.off { display: none; }
+    /* Плеєр виїжджає знизу, а не миттєво з'являється */
+    .player { transition: transform .42s cubic-bezier(.2,.8,.2,1), opacity .3s ease; }
+    .player.off { display: flex !important; transform: translateY(115%); opacity: 0; pointer-events: none; }
+    /* Панель «зараз грає» виїжджає знизу */
+    @keyframes npIn { from { transform: translateY(100%); opacity: .4; } to { transform: none; opacity: 1; } }
+    .now { animation: npIn .45s cubic-bezier(.2,.8,.2,1) both; }
     .pcov { width: 48px; height: 48px; border-radius: 0; overflow: hidden; flex-shrink: 0; background: #1f1f24; display: flex; align-items: center; justify-content: center; font-weight: 700; color: rgba(255,255,255,.85); }
     .pcov img { width: 100%; height: 100%; object-fit: cover; display: block; }
     .pbtn { width: 40px; height: 40px; border-radius: 0; border: none; background: var(--text); color: #000; font-size: 15px; cursor: pointer; flex-shrink: 0; }
@@ -262,8 +267,9 @@
             .side .btn { width: 46px !important; margin-top: 0 !important; }
         }
     </style>
-    <link rel="stylesheet" href="css/theme.css">
-    <script src="js/theme.js"></script>
+    <link rel="stylesheet" href="css/icons.css?v=1">
+    <link rel="stylesheet" href="css/theme.css?v=4">
+    <script src="js/theme.js?v=4"></script>
 </head>
 <body>
 <header>
@@ -278,8 +284,8 @@
         <button class="tab" data-tab="albums" data-ic="💿" type="button">Альбоми</button>
         <button class="tab" data-tab="follows" data-ic="📺" type="button" id="tabFollows" hidden>Підписки</button>
         <button class="tab" data-tab="mood" data-ic="🧠" type="button" id="tabMood" hidden>Ваш настрій</button>
-        <button class="tab" data-tab="artists" data-ic="👤" type="button">Виконавці</button>
-        <button class="btn ghost" id="profilesBtn" type="button" hidden>👤 Мої профілі</button>
+        <button class="tab" data-tab="artists" data-ic="<span class="ico-m ico-video-profile" aria-hidden="true"></span>" type="button">Виконавці</button>
+        <button class="btn ghost" id="profilesBtn" type="button" hidden><span class="ico-m ico-video-profile" aria-hidden="true"></span> Мої профілі</button>
         <button class="tab" data-tab="mine" data-ic="🎞" type="button" id="tabMine" hidden>Мої</button>
         <button class="tab" data-tab="review" data-ic="⏳" type="button" id="tabReview" hidden>На перевірці</button>
         <button class="btn" id="toggleUpload" type="button" hidden>+ Завантажити</button>
