@@ -5,8 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#1a4a84">
 <title>Акорик — ШІ</title>
-<link rel="stylesheet" href="css/theme.css">
-<script src="js/theme.js"></script>
+<link rel="stylesheet" href="css/theme.css?v=4">
+<script src="js/theme.js?v=4"></script>
 <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: Roboto, system-ui, -apple-system, "Segoe UI", sans-serif; }
     html, body { height: 100%; }
@@ -97,6 +97,7 @@
             <option value="code">Код</option>
             <option value="orca">DeepSeek</option>
         </select>
+        <select id="profile" aria-label="Профіль" style="max-width:200px;"></select>
         <span class="st" id="status"></span>
     </div>
 
@@ -115,15 +116,18 @@
     </div>
 </main>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="js/config.js"></script>
 <script>
 (function () {
     'use strict';
     const CFG = window.ACORE_CONFIG || {};
     const W = (CFG.AI_PROXY_URL || '').replace(/\/+$/, '');
-    const KEY = 'acore-ai-chats';
+    const LOCAL_KEY = 'acore-ai-chats';
+    const PROFILE_KEY = 'acore-ai-profile';
     const SET_KEY = 'acore-settings';
     const $ = id => document.getElementById(id);
+    const sb = (window.supabase && CFG.SUPABASE_URL) ? window.supabase.createClient(CFG.SUPABASE_URL, CFG.SUPABASE_KEY) : null;
 
     const STYLE = {
         short: 'Відповідай коротко: 1–3 речення, якщо не просять більше.',
@@ -138,21 +142,79 @@
         catch (e) { return { style: 'friendly', suggest: true }; }
     };
 
-    let chats = load();
+    let user = null;
+    let profiles = [];
+    let curProfile = '';   // '' = без профілю
+    let chats = [];
     let curId = null;
     let busy = false;
     let ctrl = null;
 
-    function load() {
-        try { const a = JSON.parse(localStorage.getItem(KEY) || '[]'); return Array.isArray(a) ? a : []; }
+    const cur = () => chats.find(c => c.id === curId);
+    const uid = () => (crypto.randomUUID ? crypto.randomUUID() : 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10));
+    const setStatus = t => { $('status').textContent = t; };
+
+    /* ---------- Збереження: акаунт (по профілю) або пристрій, якщо не ввійшли ---------- */
+    function localLoad() {
+        try { const a = JSON.parse(localStorage.getItem(LOCAL_KEY) || '[]'); return Array.isArray(a) ? a : []; }
         catch (e) { return []; }
     }
-    function persist() {
-        try { localStorage.setItem(KEY, JSON.stringify(chats.slice(0, 200))); }
-        catch (e) { $('status').textContent = 'Мало місця для збереження'; }
+    function localSave() {
+        try { localStorage.setItem(LOCAL_KEY, JSON.stringify(chats.slice(0, 200))); }
+        catch (e) { setStatus('Мало місця для збереження'); }
     }
-    const cur = () => chats.find(c => c.id === curId);
-    const uid = () => 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+
+    async function fetchChats() {
+        if (!user || !sb) return localLoad();
+        let q = sb.from('ai_chats').select('*').eq('user_id', user.id);
+        q = curProfile ? q.eq('profile_id', curProfile) : q.is('profile_id', null);
+        const { data, error } = await q.order('updated_at', { ascending: false }).limit(200);
+        if (error) { setStatus('Помилка історії: ' + error.message); return []; }
+        return (data || []).map(r => ({
+            id: r.id, title: r.title, pinned: !!r.pinned,
+            msgs: Array.isArray(r.messages) ? r.messages : [],
+            updated: Date.parse(r.updated_at) || Date.now()
+        }));
+    }
+
+    async function saveChat(c) {
+        if (!user || !sb) { localSave(); return; }
+        const { error } = await sb.from('ai_chats').upsert({
+            id: c.id, user_id: user.id, profile_id: curProfile || null,
+            title: c.title, pinned: !!c.pinned, messages: c.msgs,
+            updated_at: new Date(c.updated).toISOString()
+        });
+        if (error) setStatus('Не збережено: ' + error.message);
+    }
+
+    async function deleteChat(id) {
+        if (!user || !sb) return;
+        const { error } = await sb.from('ai_chats').delete().eq('id', id);
+        if (error) setStatus('Не видалено: ' + error.message);
+    }
+
+    /* ---------- Профілі ---------- */
+    async function loadProfiles() {
+        const sel = $('profile');
+        sel.textContent = '';
+        const none = document.createElement('option');
+        none.value = '';
+        none.textContent = 'Без профілю';
+        sel.appendChild(none);
+        if (!user || !sb) { sel.disabled = true; return; }
+        sel.disabled = false;
+        const { data } = await sb.from('artist_profiles').select('id,name').eq('user_id', user.id).order('created_at', { ascending: true });
+        profiles = data || [];
+        profiles.forEach(p => {
+            const o = document.createElement('option');
+            o.value = p.id;
+            o.textContent = p.name;
+            sel.appendChild(o);
+        });
+        const saved = localStorage.getItem(PROFILE_KEY) || '';
+        sel.value = profiles.some(p => p.id === saved) ? saved : '';
+        curProfile = sel.value;
+    }
 
     /* ---------- Список чатів ---------- */
     function renderList() {
@@ -182,14 +244,16 @@
             del.textContent = '✕';
             row.append(t, del);
             row.addEventListener('click', e => { if (e.target === del) return; open(c.id); closeMenu(); });
-            del.addEventListener('click', e => {
+            del.addEventListener('click', async e => {
                 e.stopPropagation();
                 if (!confirm('Видалити чат «' + c.title + '»?')) return;
-                chats = chats.filter(x => x.id !== c.id);
-                if (curId === c.id) curId = null;
-                persist();
+                const id = c.id;
+                chats = chats.filter(x => x.id !== id);
+                if (curId === id) curId = null;
+                localSave();
+                await deleteChat(id);
                 renderList();
-                showEmpty();
+                if (!curId) showEmpty();
             });
             box.appendChild(row);
         });
@@ -231,10 +295,7 @@
         return m;
     }
 
-    function showChat() {
-        $('center').hidden = true;
-        $('log').hidden = false;
-    }
+    function showChat() { $('center').hidden = true; $('log').hidden = false; }
     function showEmpty() {
         $('log').hidden = true;
         $('log').textContent = '';
@@ -292,7 +353,6 @@
         const chat = cur();
         chat.msgs.push({ role: 'user', content: text });
         chat.updated = Date.now();
-        persist();
         showChat();
         addU(text);
         $('hello').textContent = '';
@@ -303,7 +363,7 @@
         const target = addA('…');
         busy = true;
         setBusy(true);
-        $('status').textContent = 'Пише…';
+        setStatus('Пише…');
 
         const style = STYLE[settings().style] || STYLE.friendly;
         const history = chat.msgs.slice(-20).map(m => ({ role: m.role, content: m.content }));
@@ -348,15 +408,16 @@
             answer = e.name === 'AbortError' ? (answer || 'Зупинено.') : ('Помилка: ' + e.message);
             target.innerHTML = md(answer);
         } finally {
-            target.innerHTML = md(answer.trim() || answer);
-            chat.msgs.push({ role: 'assistant', content: answer.trim() || answer });
+            const finalText = answer.trim() || answer;
+            target.innerHTML = md(finalText);
+            chat.msgs.push({ role: 'assistant', content: finalText });
             chat.updated = Date.now();
-            persist();
+            await saveChat(chat);
             renderList();
             busy = false;
             ctrl = null;
             setBusy(false);
-            $('status').textContent = '';
+            setStatus('');
             $('log').scrollTop = $('log').scrollHeight;
         }
     }
@@ -384,6 +445,14 @@
     });
     $('newChat').addEventListener('click', () => { newChat(); closeMenu(); });
     $('search').addEventListener('input', renderList);
+    $('profile').addEventListener('change', async e => {
+        curProfile = e.target.value;
+        localStorage.setItem(PROFILE_KEY, curProfile);
+        curId = null;
+        chats = await fetchChats();
+        showEmpty();
+        renderList();
+    });
 
     function openMenu() { $('sb').classList.add('open'); $('scrim').classList.add('open'); }
     function closeMenu() { $('sb').classList.remove('open'); $('scrim').classList.remove('open'); }
@@ -391,10 +460,19 @@
     $('scrim').addEventListener('click', closeMenu);
 
     /* ---------- Старт ---------- */
-    renderList();
-    if (chats.length) open(chats.slice().sort((a, b) => b.updated - a.updated)[0].id);
-    else showEmpty();
-    autosize();
+    (async function start() {
+        if (sb) {
+            const { data } = await sb.auth.getSession();
+            user = data && data.session ? data.session.user : null;
+        }
+        await loadProfiles();
+        if (!user) setStatus('Увійдіть в акаунт, щоб історія зберігалась між пристроями');
+        chats = await fetchChats();
+        renderList();
+        if (chats.length) open(chats.slice().sort((a, b) => b.updated - a.updated)[0].id);
+        else showEmpty();
+        autosize();
+    })();
 })();
 </script>
 </body>
