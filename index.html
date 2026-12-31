@@ -221,7 +221,7 @@
     <div class="app">
     <div class="top-tabs">
         <button class="tab-btn active" onclick="switchTopTab('news', this)"><span class="ic ico-m ico-news" aria-hidden="true"></span><span class="lbl">Новини</span></button>
-        <button class="tab-btn" onclick="switchTopTab('mail', this)"><span class="ic ico-m ico-mail" aria-hidden="true"></span><span class="lbl">Пошта Acore</span></button>
+        <a href="mail.html" class="tab-btn" style="text-decoration:none; display:flex; align-items:center;"><span class="ic">📧</span><span class="lbl">Пошта Acore</span></a>
         <button class="tab-btn" onclick="switchTopTab('extra', this)"><span class="ic ico-m ico-settings" aria-hidden="true"></span><span class="lbl">Додатково</span></button>
         
         <a href="offices.html" class="tab-btn" style="text-decoration:none; display:flex; align-items:center;"><span class="ic ico-m ico-office" aria-hidden="true"></span><span class="lbl">Офіс</span></a>
@@ -360,20 +360,13 @@
             </div>
 
             <div class="card">
-                <h3>🎮 Повноцінні Ігри проти ШІ</h3>
-                <select id="game-select-choice" class="mail-input" onchange="switchGame()">
-                    <option value="doom">👹 Mini Doom 3D (W/S/A/D, Клік - постріл)</option>
-                    <option value="runner">🏃 Endless Runner (Клік/Пробіл - Стрибок)</option>
-                    <option value="pong">🏓 Пінг-Понг проти ШІ (Мишка/Тач)</option>
-                    <option value="ttt">❌/⭕ Хрестики-Нулики проти ШІ</option>
-                    <option value="mines">💣 Сапер</option>
-                </select>
-                <div class="game-board-container" id="game-board-area"></div>
+                <h3>🌤 Погода (Черкаси)</h3>
+                <div id="weather">Завантаження...</div>
             </div>
 
             <div class="card">
-                <h3>🌤 Погода (Черкаси)</h3>
-                <div id="weather">Завантаження...</div>
+                <h3>📅 Сьогодні</h3>
+                <div id="today" style="font-size:16px; font-weight:600;"></div>
             </div>
 
             <div class="card">
@@ -410,6 +403,12 @@
     </div>
 
     <div id="toasts" class="toasts" aria-live="polite"></div>
+    <script>
+        (function () {
+            var el = document.getElementById('today');
+            if (el) el.textContent = new Date().toLocaleDateString('uk-UA', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+        })();
+    </script>
     <script src="js/config.js"></script>
     <script src="js/core.js"></script>
     <script src="js/ai.js"></script>
